@@ -948,84 +948,120 @@ class UpgradeOverlay:
 
     def __init__(self, scene) -> None:
         self.scene = scene
-        self.panel = Panel(
-            get_center_panel_rect(WIDTH, HEIGHT, 640, 440),
-            alpha=185,
-        )
+        self.panel = Panel(pygame.Rect(0, 0, 10, 10), alpha=225)
         self.title_font = theme.FONT_BIG
         self.text_font = theme.FONT_MED
         self.small_font = theme.FONT_SMALL
-        self.progress = ProgressBar(
-            pygame.Rect(WIDTH // 2 - 220, HEIGHT // 2 - 160, 440, 16),
-            value=1.0,
-        )
+        self.progress = ProgressBar(pygame.Rect(0, 0, 10, 12), value=1.0)
         self.upgrade_buttons: list[Button] = []
         self.item_buttons: list[Button] = []
         self.start_button: Button | None = None
+        self.section_rects: list[pygame.Rect] = []
+        self.wallet_rects: list[pygame.Rect] = []
         self.refresh_layout()
 
     def _build_buttons(self) -> None:
-        btn_w = 360
+        padding = 24
+        gap = 20
+        col_w = (self.panel.rect.width - padding * 2 - gap) // 2
+        left_x = self.panel.rect.x + padding
+        right_x = left_x + col_w + gap
+        button_inset = 12
+        btn_w = col_w - button_inset * 2
         btn_h = 44
-        start_y = HEIGHT // 2 - 110
-        spacing = 52
+        start_y = self.panel.rect.y + 238
+        spacing = 54
         self.upgrade_buttons = [
             Button(
-                pygame.Rect(WIDTH // 2 - 280, start_y, btn_w, btn_h),
-                "Max HP +20  (Custo: 0)",
+                pygame.Rect(left_x + button_inset, start_y, btn_w, btn_h),
+                "Vida máxima +20 · 25 moedas",
                 lambda: self._buy("max_hp"),
+                font=self.small_font,
             ),
             Button(
-                pygame.Rect(WIDTH // 2 - 280, start_y + spacing, btn_w, btn_h),
-                "Defense +1  (Custo: 0)",
+                pygame.Rect(left_x + button_inset, start_y + spacing, btn_w, btn_h),
+                "Defesa +1 · 20 moedas",
                 lambda: self._buy("defense"),
+                font=self.small_font,
             ),
             Button(
-                pygame.Rect(WIDTH // 2 - 280, start_y + spacing * 2, btn_w, btn_h),
-                "Dano +2     (Custo: 0)",
+                pygame.Rect(left_x + button_inset, start_y + spacing * 2, btn_w, btn_h),
+                "Dano dos projéteis +2 · 30 moedas",
                 lambda: self._buy("damage"),
+                font=self.small_font,
             ),
             Button(
-                pygame.Rect(WIDTH // 2 - 280, start_y + spacing * 3, btn_w, btn_h),
-                "CD -0.02    (Custo: 0)",
+                pygame.Rect(left_x + button_inset, start_y + spacing * 3, btn_w, btn_h),
+                "Recarga da metralhadora −0,02 s · 35 moedas",
                 lambda: self._buy("cooldown"),
+                font=self.small_font,
             ),
         ]
-        item_x = WIDTH // 2 + 90
-        item_w = 230
-        item_h = 36
-        item_spacing = 44
+        item_h = btn_h
+        item_spacing = spacing
         self.item_buttons = [
             Button(
-                pygame.Rect(item_x, start_y, item_w, item_h),
-                "Laser L1",
+                pygame.Rect(right_x + button_inset, start_y, btn_w, item_h),
+                "Laser",
                 lambda: self._buy_item("laser"),
+                font=self.small_font,
             ),
             Button(
-                pygame.Rect(item_x, start_y + item_spacing, item_w, item_h),
-                "MG L1",
+                pygame.Rect(right_x + button_inset, start_y + item_spacing, btn_w, item_h),
+                "Metralhadora",
                 lambda: self._buy_item("machinegun"),
+                font=self.small_font,
             ),
             Button(
-                pygame.Rect(item_x, start_y + item_spacing * 2, item_w, item_h),
-                "Mines L1",
+                pygame.Rect(right_x + button_inset, start_y + item_spacing * 2, btn_w, item_h),
+                "Minas",
                 lambda: self._buy_item("mines"),
+                font=self.small_font,
             ),
             Button(
-                pygame.Rect(item_x, start_y + item_spacing * 3, item_w, item_h),
-                "Shield L1",
+                pygame.Rect(right_x + button_inset, start_y + item_spacing * 3, btn_w, item_h),
+                "Escudo",
                 lambda: self._buy_item("shield"),
+                font=self.small_font,
             ),
         ]
         self.start_button = Button(
-            pygame.Rect(WIDTH // 2 - 150, HEIGHT // 2 + 120, 300, 40),
-            "Iniciar agora (ENTER)",
+            pygame.Rect(self.panel.rect.centerx - 170, self.panel.rect.y + 510, 340, 44),
+            "Iniciar próxima onda  ·  ENTER",
             self._start_now,
+            font=self.small_font,
         )
 
     def refresh_layout(self) -> None:
-        self.panel.rect = get_center_panel_rect(WIDTH, HEIGHT, 640, 440)
-        self.progress.rect = pygame.Rect(WIDTH // 2 - 220, HEIGHT // 2 - 160, 440, 16)
+        panel_w = min(1120, WIDTH - 32)
+        panel_h = min(620, HEIGHT - 24)
+        self.panel.rect = get_center_panel_rect(WIDTH, HEIGHT, panel_w, panel_h)
+        padding = 24
+        progress_w = panel_w - padding * 2 - 24
+        self.progress.rect = pygame.Rect(
+            self.panel.rect.centerx - progress_w // 2,
+            self.panel.rect.y + 74,
+            progress_w,
+            12,
+        )
+        wallet_w = min(260, (panel_w - padding * 2 - 20) // 2)
+        wallet_gap = 16
+        wallet_total = wallet_w * 2 + wallet_gap
+        wallet_x = self.panel.rect.centerx - wallet_total // 2
+        wallet_y = self.panel.rect.y + 118
+        self.wallet_rects = [
+            pygame.Rect(wallet_x, wallet_y, wallet_w, 42),
+            pygame.Rect(wallet_x + wallet_w + wallet_gap, wallet_y, wallet_w, 42),
+        ]
+        col_w = (panel_w - padding * 2 - 20) // 2
+        left_x = self.panel.rect.x + padding
+        right_x = left_x + col_w + 20
+        section_y = self.panel.rect.y + 166
+        section_h = 300
+        self.section_rects = [
+            pygame.Rect(left_x, section_y, col_w, section_h),
+            pygame.Rect(right_x, section_y, col_w, section_h),
+        ]
         self._build_buttons()
 
     def _buy(self, key: str) -> None:
@@ -1041,14 +1077,7 @@ class UpgradeOverlay:
         return None
 
     def handle_event(self, event) -> None:
-        if event.type == pygame.MOUSEMOTION:
-            for button in self.upgrade_buttons:
-                button.handle_event(event)
-            for button in self.item_buttons:
-                button.handle_event(event)
-            if self.start_button:
-                self.start_button.handle_event(event)
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+        if event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
             for button in self.upgrade_buttons:
                 button.handle_event(event)
             for button in self.item_buttons:
@@ -1057,119 +1086,98 @@ class UpgradeOverlay:
                 self.start_button.handle_event(event)
 
     def draw(self, surface) -> None:
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((5, 8, 14, 165))
+        surface.blit(overlay, (0, 0))
         self.panel.draw(surface)
 
         timer = self.scene.between_waves_timer
         duration = max(1.0, self.scene.between_waves_duration)
         self.progress.value = max(0.0, min(1.0, timer / duration))
 
-        title = self.title_font.render("UPGRADES (30s)", True, theme.UI_COLORS["text"])
-        surface.blit(title, title.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 190)))
+        title = self.title_font.render("DISTRIBUIÇÃO DE RECURSOS", True, theme.UI_COLORS["text"])
+        surface.blit(
+            title,
+            title.get_rect(center=(self.panel.rect.centerx, self.panel.rect.y + 36)),
+        )
 
         self.progress.draw(surface)
-        timer_text = self.small_font.render(f"{timer:0.0f}s", True, theme.UI_COLORS["text"])
-        surface.blit(timer_text, timer_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 140)))
-
-        points_text = self.text_font.render(
-            f"Moedas: {self.scene.coins}", True, theme.UI_COLORS["text"]
+        timer_text = self.small_font.render(
+            f"Próxima onda em {timer:0.0f}s", True, theme.UI_COLORS["muted"]
         )
-        surface.blit(points_text, points_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 120)))
-
-        scrap_text = self.text_font.render(
-            f"Sucata: {self.scene.scrap}", True, theme.UI_COLORS["text"]
+        surface.blit(
+            timer_text,
+            timer_text.get_rect(center=(self.panel.rect.centerx, self.panel.rect.y + 101)),
         )
-        surface.blit(scrap_text, scrap_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 98)))
+
+        wallet_labels = [
+            (f"MOEDAS   {self.scene.coins}", (244, 204, 105)),
+            (f"SUCATA   {self.scene.scrap}", (150, 196, 225)),
+        ]
+        for rect, (label, color) in zip(self.wallet_rects, wallet_labels):
+            pygame.draw.rect(surface, (28, 34, 45), rect, border_radius=8)
+            pygame.draw.rect(surface, color, rect, width=1, border_radius=8)
+            balance = self.text_font.render(label, True, color)
+            surface.blit(balance, balance.get_rect(center=rect.center))
+
+        for index, rect in enumerate(self.section_rects):
+            accent = (106, 160, 235) if index == 0 else (123, 190, 214)
+            pygame.draw.rect(surface, (18, 23, 32), rect, border_radius=10)
+            pygame.draw.rect(surface, (48, 59, 76), rect, width=1, border_radius=10)
+            pygame.draw.line(surface, accent, (rect.x + 12, rect.y + 2), (rect.right - 12, rect.y + 2), 3)
+
+        section_headers = [
+            ("PLANETA", "Melhorias compradas com moedas"),
+            ("SISTEMAS ORBITAIS", "Evolua armas e módulos com sucata"),
+        ]
+        for rect, (heading, description) in zip(self.section_rects, section_headers):
+            heading_text = self.text_font.render(heading, True, theme.UI_COLORS["text"])
+            surface.blit(heading_text, (rect.x + 14, rect.y + 14))
+            description_text = self.small_font.render(description, True, theme.UI_COLORS["muted"])
+            surface.blit(description_text, (rect.x + 14, rect.y + 42))
 
         labels = [
-            ("max_hp", "Max HP +20"),
-            ("defense", "Defense +1"),
-            ("damage", "Dano +2"),
-            ("cooldown", "CD -0.02"),
+            ("max_hp", "Vida máxima +20"),
+            ("defense", "Defesa +1"),
+            ("damage", "Dano dos projéteis +2"),
+            ("cooldown", "Recarga da metralhadora −0,02 s"),
         ]
         for idx, button in enumerate(self.upgrade_buttons):
             key, label = labels[idx]
             cost = self.scene.upgrade_costs[key]
-            button.text = f"{label}  (Custo: {cost})"
+            button.text = f"{label}  ·  {cost} moedas"
+            button.enabled = self.scene.coins >= cost
             button.draw(surface)
 
         item_labels = [
             ("laser", "Laser"),
-            ("machinegun", "MG"),
-            ("mines", "Mines"),
-            ("shield", "Shield"),
+            ("machinegun", "Metralhadora"),
+            ("mines", "Minas"),
+            ("shield", "Escudo"),
         ]
-        item_title = self.small_font.render(
-            "UPGRADES DE ITEM", True, theme.UI_COLORS["text"]
-        )
-        surface.blit(item_title, (WIDTH // 2 + 90, HEIGHT // 2 - 140))
         for idx, button in enumerate(self.item_buttons):
             key, label = item_labels[idx]
             level = self.scene.item_levels.get(key, 1)
             cost = self.scene.item_upgrade_cost(level)
             if level >= 3:
-                button.text = f"{label} L3 (MAX)"
+                button.text = f"{label}  ·  nível máximo"
                 button.enabled = False
             else:
-                button.text = f"{label} L{level} -> L{level + 1} ({cost} sucata)"
-                button.enabled = True
+                button.text = f"{label}  ·  nível {level} → {level + 1}  ·  {cost} sucata"
+                button.enabled = self.scene.scrap >= cost
             button.draw(surface)
 
+        hint = self.small_font.render(
+            "Escolha uma melhoria ou pressione Enter para começar antes do tempo acabar.",
+            True,
+            theme.UI_COLORS["muted"],
+        )
+        surface.blit(
+            hint,
+            hint.get_rect(center=(self.panel.rect.centerx, self.panel.rect.y + 482)),
+        )
         if self.start_button:
             self.start_button.draw(surface)
-
-        hovered = None
-        for idx, button in enumerate(self.upgrade_buttons):
-            if button.hovered:
-                hovered = labels[idx][0]
-                break
-
-        if hovered:
-            tooltip_lines = self._tooltip_lines(hovered)
-            self._draw_tooltip(surface, tooltip_lines)
-
-
-    def _tooltip_lines(self, key: str) -> list[str]:
-        if key == "max_hp":
-            return [
-                "Aumenta vida maxima em +20.",
-                f"MaxHP atual: {self.scene.planet.max_hp}",
-                f"Custo: {self.scene.upgrade_costs[key]}",
-            ]
-        if key == "defense":
-            return [
-                "Reduz dano recebido em -1.",
-                f"Defense atual: {self.scene.planet.defense}",
-                f"Custo: {self.scene.upgrade_costs[key]}",
-            ]
-        if key == "damage":
-            return [
-                "Aumenta dano dos projeteis em +2.",
-                f"Dano atual: {self.scene.planet.projectile_damage}",
-                f"Custo: {self.scene.upgrade_costs[key]}",
-            ]
-        if key == "cooldown":
-            return [
-                "Reduz cooldown da metralhadora em -0.02.",
-                f"Cooldown atual: {self.scene.planet.machinegun_cooldown:0.2f}s",
-                f"Custo: {self.scene.upgrade_costs[key]}",
-            ]
-        return []
-
-    def _draw_tooltip(self, surface, lines: list[str]) -> None:
-        if not lines:
-            return
-        mouse_x, mouse_y = pygame.mouse.get_pos()
-        padding = 8
-        text_surfaces = [self.small_font.render(line, True, WHITE) for line in lines]
-        width = max(s.get_width() for s in text_surfaces) + padding * 2
-        height = len(text_surfaces) * 20 + padding * 2
-        rect = pygame.Rect(mouse_x + 18, mouse_y + 12, width, height)
-        panel = Panel(rect, color=(0, 0, 0), alpha=190, border_width=2)
-        panel.draw(surface)
-        y = rect.y + padding
-        for s in text_surfaces:
-            surface.blit(s, (rect.x + padding, y))
-            y += 20
 
 
 class GameOverOverlay:
