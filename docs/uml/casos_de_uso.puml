@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+actor Jogador
+rectangle "Tower Orbit TD" {
+ usecase "Iniciar partida" as U1
+ usecase "Defender o planeta" as U2
+ usecase "Posicionar e aprimorar defesas" as U3
+ usecase "Enfrentar ondas e chefes" as U4
+ usecase "Salvar e retomar partida" as U5
+ usecase "Consultar placar" as U6
+}
+Jogador --> U1
+Jogador --> U2
+U2 .> U3 : <<include>>
+U2 .> U4 : <<include>>
+Jogador --> U5
+Jogador --> U6
+@enduml
